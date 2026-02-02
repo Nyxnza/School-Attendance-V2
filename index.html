@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Attendance System</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f6fb;
+    padding: 20px;
+    color: #333;
+    position: relative;
+}
+h1 {
+    color: #1e5fa8;
+    margin-bottom: 20px;
+    text-align: center;
+}
+#calendarBox {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: #ffffff;
+    width: 240px;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-top: 6px solid #1e5fa8;
+}
+#calendarHeader {
+    text-align: center;
+    font-weight: bold;
+    color: #1e5fa8;
+    margin-bottom: 10px;
+}
+#calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+.day {
+    text-align: center;
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+.today {
+    background: #d9e8ff;
+    font-weight: bold;
+    border: 1px solid #1e5fa8;
+}
+.marked {
+    background: #1e5fa8;
+    color: white;
+    font-weight: bold;
+}
+.card {
+    background: #ffffff;
+    padding: 20px;
+    width: 400px;
+    margin: 20px auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-top: 6px solid #1e5fa8;
+}
+input, button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 15px;
+}
+button {
+    background: #1e5fa8;
+    color: white;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+}
+#result {
+    margin-top: 10px;
+    padding: 10px;
+    background: #e8f1ff;
+    border-left: 4px solid #1e5fa8;
+    border-radius: 6px;
+}
+#adminBtn, #scanBtn {
+    background: #23395d;
+    width: 200px;
+    margin: 10px auto;
+    display: block;
+}
+</style>
+</head>
+<body>
+
+<h1>Student Attendance System</h1>
+
+<div id="calendarBox">
+    <div id="calendarHeader"></div>
+    <div id="calendar"></div>
+</div>
+
+<div class="card">
+    <h2>Create Account</h2>
+    <input type="text" id="name" placeholder="Enter Name">
+    <input type="text" id="section" placeholder="Enter Section">
+    <input type="text" id="lrn" placeholder="Enter LRN">
+    <input type="text" id="contact" placeholder="Enter Contact Number">
+    <button onclick="createAccount()">Create Account</button>
+    <p id="createMsg"></p>
+</div>
+
+<div class="card">
+    <h2>Search Student</h2>
+    <input type="text" id="search" placeholder="Enter Name to Search">
+    <button onclick="searchStudent()">Search</button>
+    <div id="result"></div>
+</div>
+
+<button id="scanBtn" onclick="window.location.href='QRScanner.html'">Scan Attendance QR</button>
+<button id="adminBtn" onclick="window.location.href='adminLogIn.html'">Admin Login</button>
+
+<script>
+function isAdmin() {
+    return localStorage.getItem("adminLoggedIn") === "true";
+}
+
+function maskContact(num) {
+    if(!num || num.length<4) return "********";
+    return num.slice(0,2)+"******"+num.slice(-2);
+}
+
+function createAccount() {
+    let nameInput = document.getElementById("name");
+    let sectionInput = document.getElementById("section");
+    let lrnInput = document.getElementById("lrn");
+    let contactInput = document.getElementById("contact");
+    let createMsg = document.getElementById("createMsg");
+
+    let students = JSON.parse(localStorage.getItem("students")) || {};
+
+    let name = nameInput.value.trim();
+    let section = sectionInput.value.trim();
+    let lrn = lrnInput.value.trim();
+    let contact = contactInput.value.trim();
+
+    if (!name || !section || !lrn || !contact) {
+        createMsg.textContent = "Please fill in all fields.";
+        createMsg.style.color = "red";
+        return;
+    }
+
+    if(students[name]){
+        createMsg.textContent = "Account already exists!";
+        createMsg.style.color = "red";
+        return;
+    }
+
+    students[name] = {
+        name, section, lrn, contact,
+        attendance: 0,
+        lastAttendance: null,
+        attendanceDates: []
+    };
+
+    localStorage.setItem("students", JSON.stringify(students));
+
+    createMsg.textContent = "Account created successfully!";
+    createMsg.style.color = "green";
+
+    nameInput.value=""; sectionInput.value=""; lrnInput.value=""; contactInput.value="";
+}
+
+function searchStudent() {
+    let searchName = document.getElementById("search").value.trim();
+    let result = document.getElementById("result");
+
+    let students = JSON.parse(localStorage.getItem("students")) || {};
+    let student = students[searchName];
+
+    if(!student){
+        result.innerHTML="<p style='color:red'>Student not found.</p>";
+        return;
+    }
+
+    let contactDisplay = isAdmin() ? student.contact : maskContact(student.contact);
+
+    result.innerHTML = `
+        <p><b>Name:</b> ${student.name}</p>
+        <p><b>Section:</b> ${student.section}</p>
+        <p><b>LRN:</b> ${student.lrn}</p>
+        <p><b>Contact Number:</b> ${contactDisplay}</p>
+        <p><b>Attendance:</b> ${student.attendance}</p>
+    `;
+
+    loadCalendar(student.attendanceDates);
+}
+
+function loadCalendar(markedDates=[]) {
+    const calendar = document.getElementById("calendar");
+    const header = document.getElementById("calendarHeader");
+
+    calendar.innerHTML = "";
+
+    let today = new Date();
+    let year = today.getFullYear();
+    let month = today.getMonth();
+
+    header.textContent = today.toLocaleString("default", {month:"long"})+" "+year;
+
+    let firstDay = new Date(year,month,1).getDay();
+    let numDays = new Date(year,month+1,0).getDate();
+
+    for(let i=0;i<firstDay;i++) calendar.innerHTML += "<div></div>";
+
+    for(let d=1;d<=numDays;d++){
+        let dateStr = `${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        let classes="day";
+
+        if(dateStr===today.toISOString().split("T")[0]) classes+=" today";
+        if(markedDates.includes(dateStr)) classes+=" marked";
+
+        calendar.innerHTML+=`<div class="${classes}">${d}</div>`;
+    }
+}
+
+loadCalendar();
+</script>
+</body>
+</html>

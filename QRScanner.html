@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Scan Attendance QR</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+
+<h2>Scan Attendance QR</h2>
+<div id="reader" style="width:300px"></div>
+<p id="msg"></p>
+
+<script>
+function onScanSuccess(txt){
+    let [tag,type,date] = txt.split("|");
+    let today = new Date().toISOString().split("T")[0];
+
+    if(tag!=="ATTENDANCE" || date!==today){
+        msg.textContent="Invalid or expired QR";
+        return;
+    }
+
+    let name = prompt("Enter your full name:");
+    let students = JSON.parse(localStorage.getItem("students")) || {};
+    let s = students[name];
+
+    if(!s){ msg.textContent="Student not found"; return; }
+    if(s.lastAttendance===today){ msg.textContent="Already marked present"; return; }
+
+    s.attendance++;
+    s.lastAttendance=today;
+    s.attendanceDates.push(today);
+
+    localStorage.setItem("students",JSON.stringify(students));
+    msg.textContent="Attendance recorded!";
+}
+
+new Html5Qrcode("reader").start(
+    {facingMode:"environment"},
+    {fps:10, qrbox:250},
+    onScanSuccess
+);
+</script>
+
+</body>
+</html>

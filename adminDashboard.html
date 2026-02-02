@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<h1>Admin Dashboard</h1>
+<button onclick="logout()">Logout</button>
+<br><br>
+<button onclick="generateQR()">Generate Attendance QR</button>
+<div id="qrcode" style="margin:20px auto;width:200px;"></div>
+<p id="qrInfo"></p>
+
+<table border="1" width="100%">
+<tr>
+<th>Name</th><th>Section</th><th>Attendance</th><th>Actions</th>
+</tr>
+<tbody id="body"></tbody>
+</table>
+
+<script>
+if(localStorage.getItem("adminLoggedIn")!=="true") location.href="adminLogIn.html";
+
+function load(){
+    let students = JSON.parse(localStorage.getItem("students")) || {};
+    body.innerHTML="";
+    Object.values(students).forEach(s=>{
+        body.innerHTML+=`<tr>
+        <td>${s.name}</td>
+        <td>${s.section}</td>
+        <td>${s.attendance}</td>
+        <td><button onclick="del('${s.name}')">Delete</button></td>
+        </tr>`;
+    });
+}
+
+function del(n){
+    let s=JSON.parse(localStorage.getItem("students"));
+    delete s[n];
+    localStorage.setItem("students",JSON.stringify(s));
+    load();
+}
+
+function logout(){
+    localStorage.removeItem("adminLoggedIn");
+    location.href="adminLogIn.html";
+}
+
+function generateQR(){
+    let today = new Date().toISOString().split("T")[0];
+    let qrText = `ATTENDANCE|CLASS|${today}`;
+
+    document.getElementById("qrcode").innerHTML="";
+    new QRCode(document.getElementById("qrcode"), {
+        text: qrText,
+        width: 200,
+        height: 200
+    });
+
+    document.getElementById("qrInfo").textContent = "Scan this QR to mark attendance for today.";
+}
+
+load();
+</script>
+
+</body>
+</html>

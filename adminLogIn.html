@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Login</title>
+<style>
+body { font-family: Arial; background:#f1f6fb; padding:40px; }
+.card { background:white; padding:25px; width:300px; margin:auto; border-radius:12px; border-top:6px solid #1e5fa8; }
+input, button { width:100%; padding:12px; margin-top:12px; }
+button { background:#1e5fa8; color:white; border:none; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2>Admin Login</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="msg"></p>
+</div>
+
+<script>
+if(!localStorage.getItem("admins")){
+    localStorage.setItem("admins", JSON.stringify([{username:"admin", password:"admin123"}]));
+}
+
+function login(){
+    let admins = JSON.parse(localStorage.getItem("admins"));
+    let ok = admins.find(a=>a.username===user.value && a.password===pass.value);
+    if(ok){
+        localStorage.setItem("adminLoggedIn","true");
+        location.href="adminDashboard.html";
+    }else{
+        msg.textContent="Invalid credentials";
+        msg.style.color="red";
+    }
+}
+</script>
+
+</body>
+</html>
